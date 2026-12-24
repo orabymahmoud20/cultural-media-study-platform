@@ -5,7 +5,7 @@ const SITE = {
   pages: 113
 };
 
-const CHAPTERS = [1, 2, 3, 4].map(function (i) { return CH[i]; });
+const CHAPTERS = [1, 2, 3].map(function (i) { return CH[i]; });
 
 function bookImg(n) { return "assets/book/p" + String(n).padStart(3, "0") + ".webp"; }
 function bookCount(ch) { return ch.book.to - ch.book.from + 1; }

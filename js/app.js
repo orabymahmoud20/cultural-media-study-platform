@@ -18,8 +18,8 @@ function pct(id) { var s = stepState(id), n = 0; for (var k in s) { if (s[k]) n+
 var app = document.getElementById("app");
 var viewer = document.getElementById("viewer");
 
-var CH_COLOR = { 1: "#12695c", 2: "#3d5a8a", 3: "#7b4a6a", 4: "#9a5a2e" };
-var CH_SOFT = { 1: "#e6f0ed", 2: "#e8edf6", 3: "#f4eaf0", 4: "#f8eee5" };
+var CH_COLOR = { 1: "#12695c", 2: "#3d5a8a", 3: "#7b4a6a" };
+var CH_SOFT = { 1: "#e6f0ed", 2: "#e8edf6", 3: "#f4eaf0" };
 
 var ICON = {
   summary: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 6h16M4 12h11M4 18h7"/></svg>',
@@ -64,7 +64,7 @@ function viewHome() {
     '<p>كل فصل في مكان واحد: ملخص من صفحات الكتاب، صفحات الكتاب بتتقلب، وأسئلة على كل فصل بإجاباتها وأرقام صفحاتها.</p>' +
     '<div class="acts"><a class="btn btn-primary btn-lg" href="#/path">' + ICON.play + 'ابدأ المذاكرة</a>' +
     '<a class="btn btn-ghost btn-lg" href="#/files">' + ICON.pdf + 'الملفات</a></div>' +
-    '<div class="stats"><span><b>4</b> فصول</span><span><b>' + SITE.pages + '</b> صفحة كتاب</span>' +
+    '<div class="stats"><span><b>' + CHAPTERS.length + '</b> فصول</span><span><b>' + SITE.pages + '</b> صفحة كتاب</span>' +
       (bankAllTotal() ? '<span><b>' + bankAllTotal() + '</b> سؤال</span>' : '') +
       (essayAllTotal() ? '<span><b>' + essayAllTotal() + '</b> مقالي</span>' : '') + '</div>' +
     '</section>' +
@@ -169,7 +169,7 @@ var BA = {};
 function bankOf(id) { BA[id] = BA[id] || { tf: {}, mcq: {} }; return BA[id]; }
 function bankData(id, k) { return (window.BANK && BANK[id] && BANK[id][k]) || []; }
 function bankTotal(id) { return bankData(id, "tf").length + bankData(id, "mcq").length; }
-function bankAllTotal() { var n = 0; for (var i = 1; i <= CHAPTERS.length; i++) n += bankTotal(i); return n; }
+function bankAllTotal() { var n = 0; CHAPTERS.forEach(function (c) { n += bankTotal(c.id); }); return n; }
 function essayCount(id) { return (window.ESSAY || []).filter(function (x) { return x.ch === id; }).length; }
 function essayAllTotal() { return (window.ESSAY || []).length; }
 function correctOf(q) { return (q.a === true) ? 1 : (q.a === false) ? 0 : q.a; }
