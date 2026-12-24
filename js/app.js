@@ -259,7 +259,7 @@ function renderQPanel() {
     return '<div class="qcard"><div class="qhead"><span class="qnum">' + (i + 1) + '</span>' + (q.p ? '<span class="qref">' + q.p + '</span>' : '') + '</div>' +
       '<div class="qtext">' + (tab === "tf" ? q.s : q.q) + '</div>' +
       '<div class="qopts ' + (tab === "tf" ? "two" : "four") + '">' + optsHTML + '</div>' +
-      (answered ? '<div class="qexp ' + (v === corr ? "good" : "bad") + '"><b>' + (v === corr ? "صح. " : "الإجابة الصح: " + corrText + ". ") + '</b>' + (q.w || "") + '</div>' : '') +
+      (answered ? '<div class="qexp ' + (v === corr ? "good" : "bad") + '"><b>' + (v === corr ? "صح. " : "الإجابة الصح: " + corrText + ". ") + '</b>' + (q.w || q.why || "") + '</div>' : '') +
       '</div>';
   }).join("");
   p.innerHTML = h;
@@ -364,7 +364,7 @@ document.addEventListener("click", function (e) {
       var corrText = (tab === "tf") ? (corr === 1 ? "صح" : "خطأ") : q.o[corr];
       var exp = document.createElement("div");
       exp.className = "qexp " + (v === corr ? "good" : "bad");
-      exp.innerHTML = "<b>" + (v === corr ? "صح. " : "الإجابة الصح: " + corrText + ". ") + "</b>" + (q.w || "");
+      exp.innerHTML = "<b>" + (v === corr ? "صح. " : "الإجابة الصح: " + corrText + ". ") + "</b>" + (q.w || q.why || "");
       card.appendChild(exp);
     }
     updateScoreBar();
