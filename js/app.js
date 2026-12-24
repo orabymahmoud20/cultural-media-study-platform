@@ -110,6 +110,8 @@ function viewFiles() {
       '<button class="btn btn-ghost btn-sm" data-pdfopen="book" data-pdfpages="' + BOOK_PDF.pages + '" data-pdfpage="' + ch.book.from + '" data-pdftitle="الكتاب — الفصل ' + ch.id + '">' + ICON.pdf + 'PDF</button>');
     rows += fileRow(ICON.summary, "ملخص الفصل " + ch.id, ch.title,
       '<a class="btn btn-ghost btn-sm" href="#/ch/' + ch.id + '">' + ICON.play + 'افتح</a>');
+    if (INFO_PAGES[ch.id]) rows += fileRow(ICON.summary, "إنفوجرافيك الفصل " + ch.id, INFO_PAGES[ch.id] + " صفحات — ملخص الفصل في صورة",
+      '<button class="btn btn-ghost btn-sm" data-info="' + ch.id + '">' + ICON.play + 'افتح</button>');
     (ch.decks || []).forEach(function (d) {
       var dp = DECK_PDF[d.key] || { file: "", pages: d.count, start: 1 };
       rows += fileRow(ICON.slides, d.title, (d.src || "") + " · " + d.count + " شريحة",
@@ -165,6 +167,15 @@ function deckPanel(ch, badge) {
     rows + '<div class="note">شريحة كاملة العرض على الموبايل، بتكبر بصباعين وبتحرك بالسحب وهي مكبّرة.</div></section>';
 }
 
+function infoCard(ch) {
+  var n = INFO_PAGES[ch.id] || 0;
+  if (!n) return "";
+  return '<div class="memocard"><div class="mico">' + ICON.summary + '</div>' +
+    '<div class="minfo"><b>إنفوجرافيك الفصل ' + ch.id + '</b>' +
+    '<span>' + n + (n === 1 ? ' صفحة' : ' صفحات') + ' — ملخص الفصل في صورة واحدة، بتتكبر وتتقلب صفحة صفحة.</span></div>' +
+    '<div class="macts"><button class="btn btn-primary btn-sm" data-info="' + ch.id + '">' + ICON.play + 'افتح الإنفوجرافيك</button></div></div>';
+}
+
 function viewChapter(id) {
   var ch = CH[id]; if (!ch) { location.hash = "#/"; return; }
   setCh(id);
@@ -197,6 +208,7 @@ function viewChapter(id) {
     renderSummary(id) +
     (ch.note ? '<div class="note"><strong>ملاحظة:</strong> ' + ch.note + '</div>' : '') +
     (hasSummary(id) ? '<div style="margin-top:16px"><button class="btn ' + (st.summary ? "btn-ghost" : "btn-primary") + '" data-done="summary" data-ch="' + id + '">' + (st.summary ? "✓ اتقرا" : "خلصت الملخص") + '</button></div>' : '') +
+    infoCard(ch) +
     '</section>' +
 
     deckPanel(ch, badgeOf.decks) +
@@ -458,6 +470,15 @@ document.addEventListener("click", function (e) {
 });
 
 document.addEventListener("click", function (e) {
+  var inf = e.target.closest ? e.target.closest("[data-info]") : null;
+  if (inf) {
+    var cid = parseInt(inf.getAttribute("data-info"), 10), n = INFO_PAGES[cid] || 0;
+    if (!n) return;
+    var imgs = [];
+    for (var i = 1; i <= n; i++) imgs.push(infoImg(cid, i));
+    openImages("إنفوجرافيك الفصل " + cid, n + " صفحات — " + (CH[cid] ? CH[cid].title : ""), imgs, 0);
+    return;
+  }
   var t = e.target.closest ? e.target.closest("[data-mapopen]") : null;
   if (!t) return;
   e.preventDefault();

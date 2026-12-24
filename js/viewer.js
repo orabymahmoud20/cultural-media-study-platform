@@ -121,6 +121,7 @@ function renderViewer() {
   }).join("");
   thumbs.onclick = function (e) { var t = e.target.getAttribute("data-thumb"); if (t != null) jump(+t); };
   document.getElementById("v-thumb").onclick = function () { thumbs.style.display = thumbs.style.display === "none" ? "flex" : "none"; };
+  if (V.fitWidth) { var stg = document.getElementById("v-stage"); if (stg) stg.classList.add("tall"); }
   var img = document.getElementById("v-img");
   img.onload = applyFit;
   if (img.complete) applyFit();

@@ -7,6 +7,7 @@ const SITE = {
 
 const CHAPTERS = [1, 2, 3, 4].map(function (i) { return CH[i]; });
 
+function infoImg(ch, n) { return "assets/infographic/ch" + ch + "/p" + String(n).padStart(3, "0") + ".webp"; }
 function deckImg(key, n) { return "assets/deck/" + key + "/p" + String(n).padStart(3, "0") + ".webp"; }
 function bookImg(n) { return "assets/book/p" + String(n).padStart(3, "0") + ".webp"; }
 function bookCount(ch) { return ch.book.to - ch.book.from + 1; }
@@ -14,6 +15,7 @@ function printedPage(pdfPage) { var p = pdfPage - 6; return p >= 0 ? "ص " + p :
 
 /* ===== PDF mode ===== */
 var BOOK_PDF = { file: "book", pages: 113 };
+var INFO_PAGES = { 1: 2, 2: 3, 3: 2, 4: 2 };
 var EXAM_MAP = {
   title: "خريطة الامتحان",
   sub: "إيه اللي داخل وإيه اللي مش داخل — الفصول الأربعة",
