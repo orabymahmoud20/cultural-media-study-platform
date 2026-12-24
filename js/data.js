@@ -14,6 +14,17 @@ function printedPage(pdfPage) { var p = pdfPage - 6; return p >= 0 ? "ص " + p :
 
 /* ===== PDF mode ===== */
 var BOOK_PDF = { file: "book", pages: 113 };
+var EXAM_MAP = {
+  title: "خريطة الامتحان",
+  sub: "إيه اللي داخل وإيه اللي مش داخل — الفصول الأربعة",
+  img: "assets/img/exam-map.png",
+  pdf: { file: "exam-map", pages: 1 }
+};
+var FULL_SUMMARY = {
+  title: "ملخص كامل للكتاب",
+  sub: "الفصول الأربعة في ملخص واحد — كل نقطة جانبها رقم صفحتها"
+};
+
 var DECK_PDF = {
   c4a: { file: "ch4-deck", pages: 20, start: 1 }
 };

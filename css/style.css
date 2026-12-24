@@ -421,3 +421,9 @@ pre.code code{font-family:inherit;white-space:pre}
   .bigsteps.n4 .bigstep svg{width:19px;height:19px}
   .bigsteps.n4 .bigstep .st{font-size:9.5px}
 }
+
+/* ---------- exam map ---------- */
+.mapfig{margin:0 0 18px;cursor:zoom-in}
+.mapfig img{display:block;width:100%;height:auto;max-height:460px;object-fit:cover;object-position:top;
+  border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);background:#fff}
+.mapfig figcaption{text-align:center;font-size:13.5px;color:var(--muted);margin-top:8px}

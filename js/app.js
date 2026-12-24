@@ -78,6 +78,14 @@ function viewHome() {
     '</section>' +
     salawatBand() +
     '<section class="sec"><div class="sec-head"><h2>الفصول</h2><span class="hint">بالترتيب اللي في الكتاب</span></div><div class="cards">' + cards + '</div></section>' +
+    '<section class="sec"><div class="sec-head"><h2>مراجعة سريعة</h2><span class="hint">الكتاب كله في صفحة</span></div><div class="cards">' +
+    '<div class="chcard" style="--c:#9a6a1f"><div class="cn">' + ICON.summary + '</div>' +
+    '<div class="cinfo"><h3>' + FULL_SUMMARY.title + '</h3><div class="cmeta">الفصول الأربعة في ملخص واحد</div></div>' +
+    '<div class="cgo"><a class="btn btn-sm" href="#/all">' + ICON.arrow + 'افتح</a></div></div>' +
+    '<div class="chcard" style="--c:#a4342a"><div class="cn">' + ICON.quiz + '</div>' +
+    '<div class="cinfo"><h3>' + EXAM_MAP.title + '</h3><div class="cmeta">إيه اللي داخل وإيه اللي مش داخل</div></div>' +
+    '<div class="cgo"><a class="btn btn-sm" href="#/exam-map">' + ICON.arrow + 'افتح</a></div></div>' +
+    '</div></section>' +
     '<section class="sec"><div class="sec-head"><h2>الكتاب</h2><span class="hint">' + SITE.pages + ' صفحة</span></div>' +
     '<div class="deckrow"><img class="thumb" loading="lazy" src="' + bookImg(7) + '" alt="">' +
     '<div class="dinfo"><b>الكتاب كامل — ' + SITE.bookTitle + '</b><span>' + SITE.pages + ' صفحة · من الغلاف للمراجع</span></div>' +
@@ -113,8 +121,15 @@ function viewFiles() {
     return '<div class="filegroup" style="--c:' + CH_COLOR[ch.id] + ';--acc:' + CH_COLOR[ch.id] + ';--acc-soft:' + CH_SOFT[ch.id] + '"><div class="ghead"><span class="dot"></span><h3>الفصل ' + ch.id + ' — ' + ch.title + '</h3><span class="gsub">' + bookCount(ch) + ' صفحة</span></div>' + rows + '</div>';
   }).join("");
 
+  var reviewRows = fileRow(ICON.summary, FULL_SUMMARY.title, FULL_SUMMARY.sub,
+      '<a class="btn btn-primary btn-sm" href="#/all">' + ICON.play + 'افتح</a>') +
+    fileRow(ICON.pdf, EXAM_MAP.title, "إنفوجراف — إيه اللي داخل وإيه اللي مش داخل",
+      '<a class="btn btn-ghost btn-sm" href="#/exam-map">' + ICON.play + 'افتح</a>' +
+      '<button class="btn btn-ghost btn-sm" data-pdfopen="' + EXAM_MAP.pdf.file + '" data-pdfpages="' + EXAM_MAP.pdf.pages + '" data-pdfpage="1" data-pdftitle="خريطة الامتحان — PDF">' + ICON.pdf + 'PDF</button>');
+
   app.innerHTML =
     '<div class="chhero"><div class="crumb"><a href="#/">الفصول</a> / الملفات</div><h1>كل ملفات المادة</h1><div class="en" style="text-align:right">Book · Chapters</div></div>' +
+    '<div class="filegroup"><div class="ghead"><span class="dot" style="background:var(--acc)"></span><h3>مراجعة</h3></div>' + reviewRows + '</div>' +
     '<div class="filegroup"><div class="ghead"><span class="dot" style="background:var(--acc)"></span><h3>الكتاب</h3></div>' + bookRow + '</div>' +
     groups;
 }
@@ -197,6 +212,41 @@ function viewChapter(id) {
     '<section class="panel" id="quiz"><h2><span class="badge">' + badgeOf.quiz + '</span> أسئلة الفصل</h2>' +
     '<div class="sub">' + (bankTotal(id) ? bankData(id, "tf").length + ' صح/خطأ + ' + bankData(id, "mcq").length + ' اختيار من متعدد' + (essayCount(id) ? ' + ' + essayCount(id) + ' مقالي' : '') + '. إجابتك بتتصحح فورًا.' : 'الأسئلة بتتجهّز.') + '</div>' +
     bankRows(id) + '</section>';
+}
+
+/* ================= full book summary ================= */
+function viewFullSummary() {
+  setCh(null);
+  document.title = FULL_SUMMARY.title + " — " + SITE.course;
+  app.innerHTML =
+    '<div class="chhero"><div class="crumb"><a href="#/">الفصول</a> / ' + FULL_SUMMARY.title + '</div>' +
+    '<h1>' + FULL_SUMMARY.title + '</h1><div class="en" style="text-align:right">All four chapters</div>' +
+    '<div class="hrow"><span class="hm">' + FULL_SUMMARY.sub + '</span></div></div>' +
+    '<section class="panel"><h2>الملخص</h2>' +
+    '<div class="sub">الفصول الأربعة بترتيب الكتاب، وكل نقطة جانبها رقم صفحة الكتاب.</div>' +
+    renderSummary("all") + '</section>' +
+    '<section class="panel"><h2>خريطة الامتحان</h2>' +
+    '<div class="sub">إيه اللي داخل وإيه اللي مش داخل.</div>' +
+    '<div class="deckrow"><img class="thumb" loading="lazy" src="' + EXAM_MAP.img + '" alt="" style="width:62px;height:90px;object-fit:cover;object-position:top">' +
+    '<div class="dinfo"><b>' + EXAM_MAP.title + '</b><span>' + EXAM_MAP.sub + '</span></div>' +
+    '<div class="dacts"><a class="btn btn-primary btn-sm" href="#/exam-map">' + ICON.play + 'افتح</a></div></div></section>';
+}
+
+/* ================= exam map ================= */
+function viewExamMap() {
+  setCh(null);
+  document.title = EXAM_MAP.title + " — " + SITE.course;
+  app.innerHTML =
+    '<div class="chhero"><div class="crumb"><a href="#/">الفصول</a> / ' + EXAM_MAP.title + '</div>' +
+    '<h1>' + EXAM_MAP.title + '</h1><div class="en" style="text-align:right">Exam scope map</div>' +
+    '<div class="hrow"><span class="hm">' + EXAM_MAP.sub + '</span></div></div>' +
+    '<div class="sheetacts">' +
+    '<button class="btn btn-primary" data-mapopen="1">' + ICON.play + 'افتح بالتكبير</button>' +
+    '<button class="btn btn-ghost" data-pdfopen="' + EXAM_MAP.pdf.file + '" data-pdfpages="' + EXAM_MAP.pdf.pages + '" data-pdfpage="1" data-pdftitle="خريطة الامتحان — PDF">' + ICON.pdf + 'PDF</button>' +
+    '<a class="btn btn-ghost" download href="' + pdfPath(EXAM_MAP.pdf.file) + '">' + ICON.pdf + 'تحميل A3</a>' +
+    '</div>' +
+    '<figure class="mapfig" data-mapopen="1"><img loading="lazy" src="' + EXAM_MAP.img + '" alt="خريطة الامتحان"><figcaption>اضغط على الصورة تكبر</figcaption></figure>' +
+    '<div class="note">الخريطة طويلة: في وضع التكبير بتكبر بصباعين وبتتحرك بالسحب، وفي وضع PDF بتكبر وتتحرك زي أي ملف.</div>';
 }
 
 /* ================= question bank ================= */
@@ -405,6 +455,13 @@ document.addEventListener("click", function (e) {
     updateScoreBar();
     return;
   }
+});
+
+document.addEventListener("click", function (e) {
+  var t = e.target.closest ? e.target.closest("[data-mapopen]") : null;
+  if (!t) return;
+  e.preventDefault();
+  openImages(EXAM_MAP.title, EXAM_MAP.sub, [EXAM_MAP.img], 0);
 });
 
 /* stubs for viewer.js routes this course does not use */

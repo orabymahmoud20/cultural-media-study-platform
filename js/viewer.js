@@ -40,6 +40,11 @@ function openProject() {
   renderViewer();
 }
 
+function openImages(title, sub, images, start) {
+  V = { open: true, type: "deck", ch: 0, key: "map", i: Math.max(0, Math.min(start || 0, images.length - 1)), images: images, title: title, sub: sub, labels: [], mark: null, zoom: 1, fitWidth: true };
+  renderViewer();
+}
+
 function openBook(chId) {
   var from, to, title, sub;
   if (chId === 0) { from = 1; to = SITE.pages; title = "الكتاب كامل — " + SITE.bookTitle; sub = SITE.pages + " صفحة"; }
@@ -70,7 +75,7 @@ function renderViewer() {
       return '<a class="vbtn" style="' + (d.key === V.key ? "background:var(--acc);border-color:var(--acc);color:#08120f" : "") + '" href="#/ch/' + V.ch + '/deck/' + d.key + '">' + d.title + '</a>';
     }).join("");
   }
-  var counter = isBook ? bookCounter() : ((V.key === "memo" || V.key === "sheet") ? ("صفحة " + (V.i + 1) + " من " + V.images.length) : ("شريحة " + (V.i + 1) + " من " + V.images.length));
+  var counter = isBook ? bookCounter() : ((V.key === "memo" || V.key === "sheet" || V.key === "map") ? ("صفحة " + (V.i + 1) + " من " + V.images.length) : ("شريحة " + (V.i + 1) + " من " + V.images.length));
 
   viewer.innerHTML =
     '<div class="vhead"><div><div class="vt">' + V.title + '</div><div class="vs">' + V.sub + '</div></div>' +
@@ -132,11 +137,13 @@ function applyFit() {
   var pad = 8;
   var sw = st.clientWidth - pad * 2, sh = st.clientHeight - pad * 2;
   var ar = img.naturalWidth / img.naturalHeight;
-  var w = Math.min(sw, sh * ar), h = w / ar;
+  var w, h;
+  if (V.fitWidth) { w = sw; h = w / ar; }
+  else { w = Math.min(sw, sh * ar); h = w / ar; }
   w = Math.floor(w * V.zoom); h = Math.floor(h * V.zoom);
   wrap.style.width = w + "px"; wrap.style.height = h + "px";
   img.style.width = "100%"; img.style.height = "100%";
-  var zoomed = V.zoom > 1.001;
+  var zoomed = V.zoom > 1.001 || (V.fitWidth && h > st.clientHeight);
   st.style.overflowY = zoomed ? "auto" : "hidden";
   st.style.overflowX = "hidden";
   st.style.alignItems = zoomed ? "flex-start" : "center";
@@ -162,7 +169,7 @@ function updateViewer() {
   var pi = document.getElementById("v-page"); if (pi) pi.value = V.i + 1;
   document.getElementById("v-counter").innerHTML = V.type === "book"
     ? bookCounter()
-    : ((V.key === "memo" || V.key === "sheet") ? ("صفحة " + (V.i + 1) + " من " + V.images.length) : ("شريحة " + (V.i + 1) + " من " + V.images.length));
+    : ((V.key === "memo" || V.key === "sheet" || V.key === "map") ? ("صفحة " + (V.i + 1) + " من " + V.images.length) : ("شريحة " + (V.i + 1) + " من " + V.images.length));
   var th = document.getElementById("v-thumbs");
   if (th) { for (var i = 0; i < th.children.length; i++) { th.children[i].className = (i === V.i ? "on" : ""); } }
   if (V.type === "book" && V.ch) {
@@ -405,6 +412,8 @@ function route(keepScroll) {
     return;
   }
   if (parts[0] === "path") { viewPath(); setNav("path"); window.scrollTo(0, 0); return; }
+  if (parts[0] === "all") { viewFullSummary(); setNav("all"); window.scrollTo(0, 0); return; }
+  if (parts[0] === "exam-map") { viewExamMap(); setNav("map"); window.scrollTo(0, 0); return; }
   if (parts[0] === "files") { viewFiles(); setNav("files"); window.scrollTo(0, 0); return; }
   if (parts[0] === "book") { viewHome(); setNav("home"); openBook(0); return; }
   if (parts[0] === "ch") {
