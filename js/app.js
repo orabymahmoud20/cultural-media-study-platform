@@ -215,7 +215,7 @@ function viewBank(id, tab) {
   app.innerHTML =
     '<div class="chhero"><div class="crumb"><a href="#/">الفصول</a> / <a href="#/ch/' + id + '">الفصل ' + id + '</a> / الأسئلة</div>' +
     '<h1>أسئلة الفصل ' + id + '</h1><div class="en">' + ch.title + '</div>' +
-    '<div class="hrow"><span class="hm">' + bankTotal(id) + ' سؤال اختيار وصح/خطأ · ' + essayCount(id) + ' مقالي · الكتاب ص ' + ch.book.printed + '</span></div></div>' +
+    '<div class="hrow"><span class="hm">' + bankTotal(id) + ' سؤال اختيار وصح/خطأ' + (essayCount(id) ? ' · ' + essayCount(id) + ' مقالي' : '') + ' · الكتاب ص ' + ch.book.printed + '</span></div></div>' +
     '<div class="qtabs">' + tabs.map(function (t) {
       return '<button class="qtab ' + (BT.tab === t[0] ? "on" : "") + '" data-btab="' + t[0] + '">' + t[1] + '<i>' + t[2] + '</i></button>';
     }).join("") + '</div>' +
