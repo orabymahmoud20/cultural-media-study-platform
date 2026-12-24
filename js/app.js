@@ -4,16 +4,23 @@ var P = { ch: {} };
 try { var raw = localStorage.getItem(LS); if (raw) { P = JSON.parse(raw) || { ch: {} }; } } catch (e) { P = { ch: {} }; }
 if (!P.ch) P.ch = {};
 function saveP() { try { localStorage.setItem(LS, JSON.stringify(P)); } catch (e) {} }
-function chP(id) { P.ch[id] = P.ch[id] || {}; return P.ch[id]; }
+function chP(id) { P.ch[id] = P.ch[id] || {}; P.ch[id].decks = P.ch[id].decks || {}; return P.ch[id]; }
+function hasDecks(ch) { return !!(ch.decks && ch.decks.length); }
 function stepState(id) {
   var c = chP(id), ch = CH[id];
   return {
     summary: !!c.summary,
+    decks: hasDecks(ch) ? ch.decks.every(function (d) { return !!c.decks[d.key]; }) : true,
     book: (c.book || 0) >= bookCount(ch) - 1,
     quiz: bankDone(id)
   };
 }
-function pct(id) { var s = stepState(id), n = 0; for (var k in s) { if (s[k]) n++; } return Math.round(n / 3 * 100); }
+function stepKeys(ch) { return hasDecks(ch) ? ["summary", "decks", "book", "quiz"] : ["summary", "book", "quiz"]; }
+function pct(id) {
+  var s = stepState(id), ks = stepKeys(CH[id]), n = 0;
+  ks.forEach(function (k) { if (s[k]) n++; });
+  return Math.round(n / ks.length * 100);
+}
 
 var app = document.getElementById("app");
 var viewer = document.getElementById("viewer");
@@ -25,6 +32,7 @@ var ICON = {
   summary: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 6h16M4 12h11M4 18h7"/></svg>',
   book: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H19v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M19 18v3H6.5A2.5 2.5 0 0 1 4 18.5"/></svg>',
   quiz: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.2a2.6 2.6 0 1 1 3.4 2.5c-.6.2-.9.7-.9 1.3v.4"/><circle cx="12" cy="17" r=".9" fill="currentColor" stroke="none"/></svg>',
+  slides: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>',
   pdf: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg>',
   play: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 4l13 8-13 8z"/></svg>',
   arrow: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg>'
@@ -94,6 +102,12 @@ function viewFiles() {
       '<button class="btn btn-ghost btn-sm" data-pdfopen="book" data-pdfpages="' + BOOK_PDF.pages + '" data-pdfpage="' + ch.book.from + '" data-pdftitle="الكتاب — الفصل ' + ch.id + '">' + ICON.pdf + 'PDF</button>');
     rows += fileRow(ICON.summary, "ملخص الفصل " + ch.id, ch.title,
       '<a class="btn btn-ghost btn-sm" href="#/ch/' + ch.id + '">' + ICON.play + 'افتح</a>');
+    (ch.decks || []).forEach(function (d) {
+      var dp = DECK_PDF[d.key] || { file: "", pages: d.count, start: 1 };
+      rows += fileRow(ICON.slides, d.title, (d.src || "") + " · " + d.count + " شريحة",
+        '<a class="btn btn-ghost btn-sm" href="#/ch/' + ch.id + '/deck/' + d.key + '">' + ICON.play + 'شاهد</a>' +
+        '<button class="btn btn-ghost btn-sm" data-pdfopen="' + dp.file + '" data-pdfpages="' + dp.pages + '" data-pdfpage="1" data-pdftitle="' + d.title.replace(/"/g, "&quot;") + '">' + ICON.pdf + 'PDF</button>');
+    });
     rows += fileRow(ICON.quiz, "أسئلة الفصل " + ch.id, bankTotal(ch.id) + " سؤال · " + essayCount(ch.id) + " مقالي",
       '<a class="btn btn-ghost btn-sm" href="#/ch/' + ch.id + '/quiz/tf">' + ICON.play + 'ابدأ</a>');
     return '<div class="filegroup" style="--c:' + CH_COLOR[ch.id] + ';--acc:' + CH_COLOR[ch.id] + ';--acc-soft:' + CH_SOFT[ch.id] + '"><div class="ghead"><span class="dot"></span><h3>الفصل ' + ch.id + ' — ' + ch.title + '</h3><span class="gsub">' + bookCount(ch) + ' صفحة</span></div>' + rows + '</div>';
@@ -109,49 +123,70 @@ function viewFiles() {
 function viewPath() {
   setCh(null);
   document.title = "خطة المذاكرة — " + SITE.course;
-  var names = ["الملخص", "صفحات الكتاب", "الأسئلة"];
-  var keys = ["summary", "book", "quiz"];
+  var names = { summary: "الملخص", decks: "البرزنتيشن", book: "صفحات الكتاب", quiz: "الأسئلة" };
   app.innerHTML =
     '<div class="chhero"><div class="crumb"><a href="#/">الفصول</a> / خطة المذاكرة</div><h1>خطة المذاكرة</h1>' +
     '<div class="hrow"><div class="hm">امشي على الفصول بالترتيب. جوه كل فصل: الملخص ← صفحات الكتاب ← الأسئلة. علامة ✓ بتفضل محفوظة.</div></div></div>' +
     CHAPTERS.map(function (ch) {
       var st = stepState(ch.id);
       return '<div class="pathch" style="--c:' + CH_COLOR[ch.id] + '"><div class="ph"><h3>' + ch.id + '. ' + ch.title + '</h3><span class="pct">' + pct(ch.id) + '%</span><a class="btn btn-ghost btn-sm" href="#/ch/' + ch.id + '">افتح</a></div>' +
-        '<div class="psteps">' + keys.map(function (k, i) { return '<div class="pstep ' + (st[k] ? "on" : "") + '">' + (st[k] ? "✓ " : "") + names[i] + '</div>'; }).join("") + '</div></div>';
+        '<div class="psteps">' + stepKeys(ch).map(function (k) { return '<div class="pstep ' + (st[k] ? "on" : "") + '">' + (st[k] ? "✓ " : "") + names[k] + '</div>'; }).join("") + '</div></div>';
     }).join("");
 }
 
 /* ================= chapter ================= */
+function deckPanel(ch, badge) {
+  if (!hasDecks(ch)) return "";
+  var rows = ch.decks.map(function (d) {
+    var dp = DECK_PDF[d.key] || { file: "", pages: d.count, start: 1 };
+    return '<div class="deckrow"><img class="thumb" loading="lazy" src="' + deckImg(d.key, 1) + '" alt="">' +
+      '<div class="dinfo"><b>' + d.title + (chP(ch.id).decks[d.key] ? ' <span class="pref">تم ✓</span>' : '') + '</b><span>' + d.count + ' شريحة · ' + (d.src || "") + '</span></div>' +
+      '<div class="dacts"><a class="btn btn-primary btn-sm" href="#/ch/' + ch.id + '/deck/' + d.key + '">' + ICON.play + 'شاهد</a>' +
+      '<button class="btn btn-ghost btn-sm" data-pdfopen="' + dp.file + '" data-pdfpages="' + dp.pages + '" data-pdfpage="' + (dp.start || 1) + '" data-pdftitle="' + d.title.replace(/"/g, "&quot;") + '">' + ICON.pdf + 'PDF</button></div></div>';
+  }).join("");
+  var total = ch.decks.reduce(function (a, d) { return a + d.count; }, 0);
+  return '<section class="panel" id="deck"><h2><span class="badge">' + badge + '</span> البرزنتيشن</h2>' +
+    '<div class="sub">' + ch.decks.length + ' ملف — ' + total + ' شريحة. بتتقلب بحركة الشريحة، وفي وضع PDF للبحث.</div>' +
+    rows + '<div class="note">شريحة كاملة العرض على الموبايل، بتكبر بصباعين وبتحرك بالسحب وهي مكبّرة.</div></section>';
+}
+
 function viewChapter(id) {
   var ch = CH[id]; if (!ch) { location.hash = "#/"; return; }
   setCh(id);
   document.title = ch.title;
   var st = stepState(id), p = pct(id);
+  var order = stepKeys(ch), badge = 0;
+  var badgeOf = {};
+  order.forEach(function (k) { badgeOf[k] = ++badge; });
 
   var big = function (key, label, target, icon, done, sub) {
     return '<button class="bigstep ' + (done ? "done" : "") + '" data-scroll="' + target + '">' + icon + label + '<span class="st">' + (done ? "تم ✓" : sub) + '</span></button>';
   };
+  var slideCount = hasDecks(ch) ? ch.decks.reduce(function (a, d) { return a + d.count; }, 0) : 0;
 
   app.innerHTML =
     '<div class="chhero"><div class="crumb"><a href="#/">الفصول</a> / الفصل ' + ch.id + '</div>' +
     '<h1>' + ch.title + '</h1>' +
-    '<div class="hrow"><span class="hm">الكتاب ص ' + ch.book.printed + (bankTotal(ch.id) ? ' · ' + bankTotal(ch.id) + ' سؤال' : '') + (essayCount(ch.id) ? ' · ' + essayCount(ch.id) + ' مقالي' : '') + '</span>' +
+    '<div class="hrow"><span class="hm">الكتاب ص ' + ch.book.printed + (slideCount ? ' · ' + slideCount + ' شريحة' : '') + (bankTotal(ch.id) ? ' · ' + bankTotal(ch.id) + ' سؤال' : '') + (essayCount(ch.id) ? ' · ' + essayCount(ch.id) + ' مقالي' : '') + '</span>' +
     '<div class="hbar"><i style="width:' + p + '%"></i></div><span class="hpct">' + p + '%</span></div></div>' +
 
-    '<div class="bigsteps">' +
+    '<div class="bigsteps n' + order.length + '">' +
       big("summary", "الملخص", "sum", ICON.summary, st.summary, "ملخص الفصل") +
+      (hasDecks(ch) ? big("decks", "البرزنتيشن", "deck", ICON.slides, st.decks, slideCount + " شريحة") : "") +
       big("book", "صفحات الكتاب", "book", ICON.book, st.book, bookCount(ch) + " صفحة") +
       big("quiz", "الأسئلة", "quiz", ICON.quiz, st.quiz, bankTotal(ch.id) + " سؤال") +
     '</div>' +
 
-    '<section class="panel" id="sum"><h2><span class="badge">1</span> الملخص</h2>' +
+    '<section class="panel" id="sum"><h2><span class="badge">' + badgeOf.summary + '</span> الملخص</h2>' +
     '<div class="sub">ملخص الفصل من صفحاته، وكل نقطة جانبها رقم صفحتها.</div>' +
     renderSummary(id) +
     (ch.note ? '<div class="note"><strong>ملاحظة:</strong> ' + ch.note + '</div>' : '') +
     (hasSummary(id) ? '<div style="margin-top:16px"><button class="btn ' + (st.summary ? "btn-ghost" : "btn-primary") + '" data-done="summary" data-ch="' + id + '">' + (st.summary ? "✓ اتقرا" : "خلصت الملخص") + '</button></div>' : '') +
     '</section>' +
 
-    '<section class="panel" id="book"><h2><span class="badge">2</span> صفحات الكتاب</h2>' +
+    deckPanel(ch, badgeOf.decks) +
+
+    '<section class="panel" id="book"><h2><span class="badge">' + badgeOf.book + '</span> صفحات الكتاب</h2>' +
     '<div class="sub">' + bookCount(ch) + ' صفحة (الكتاب ص ' + ch.book.printed + ') — تقليب بحركة الصفحة، أو PDF للبحث.</div>' +
     '<div class="deckrow"><img class="thumb" loading="lazy" src="' + bookImg(ch.book.from) + '" alt="" style="width:62px;height:90px;object-fit:cover">' +
     '<div class="dinfo"><b>الكتاب — الفصل ' + ch.id + '</b><span>' + (chP(id).book > 0 ? 'وصلت للصفحة ' + (chP(id).book + 1) + ' من ' + bookCount(ch) : 'لسه ما فتحتش صفحات الفصل') + '</span></div>' +
@@ -159,7 +194,7 @@ function viewChapter(id) {
     '<button class="btn btn-ghost btn-sm" data-pdfopen="book" data-pdfpages="' + BOOK_PDF.pages + '" data-pdfpage="' + ch.book.from + '" data-pdftitle="الكتاب — الفصل ' + ch.id + '">' + ICON.pdf + 'PDF</button></div></div>' +
     '<div class="note">وضع PDF للبحث وتحديد النص والتكبير — والتقليب بحركة الصفحة في وضع الصور.</div></section>' +
 
-    '<section class="panel" id="quiz"><h2><span class="badge">3</span> أسئلة الفصل</h2>' +
+    '<section class="panel" id="quiz"><h2><span class="badge">' + badgeOf.quiz + '</span> أسئلة الفصل</h2>' +
     '<div class="sub">' + (bankTotal(id) ? bankData(id, "tf").length + ' صح/خطأ + ' + bankData(id, "mcq").length + ' اختيار من متعدد' + (essayCount(id) ? ' + ' + essayCount(id) + ' مقالي' : '') + '. إجابتك بتتصحح فورًا.' : 'الأسئلة بتتجهّز.') + '</div>' +
     bankRows(id) + '</section>';
 }
@@ -210,7 +245,7 @@ function viewBank(id, tab) {
   var ch = CH[id]; if (!ch) { location.hash = "#/"; return; }
   setCh(id); BT.id = id; BT.tab = tab || "tf"; BT.wrongOnly = false;
   document.title = "أسئلة الفصل " + id + " — " + ch.title;
-  var tabs = [["tf", "صح / خطأ", bankData(id, "tf").length], ["mcq", "اختيار من متعدد", bankData(id, "mcq").length], ["essay", "مقالي", essayCount(id)]];
+  var tabs = [["tf", "صح / خطأ", bankData(id, "tf").length], ["mcq", "اختيار من متعدد", bankData(id, "mcq").length], ["essay", id === 2 ? "المقالي — الفصل الثاني (أول خمس وسائط)" : "مقالي", essayCount(id)]];
   if (!essayCount(id)) tabs = tabs.slice(0, 2);
   app.innerHTML =
     '<div class="chhero"><div class="crumb"><a href="#/">الفصول</a> / <a href="#/ch/' + id + '">الفصل ' + id + '</a> / الأسئلة</div>' +

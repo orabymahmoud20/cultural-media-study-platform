@@ -413,3 +413,11 @@ pre.code code{font-family:inherit;white-space:pre}
   .bigstep .st{font-size:10.5px}
   .bigstep svg{width:21px;height:21px}
 }
+
+/* four-step chapters (chapter with a presentation) on phones */
+@media (max-width:820px){
+  .bigsteps.n4{grid-template-columns:repeat(4,1fr);gap:6px}
+  .bigsteps.n4 .bigstep{padding:10px 4px;font-size:12px;gap:4px}
+  .bigsteps.n4 .bigstep svg{width:19px;height:19px}
+  .bigsteps.n4 .bigstep .st{font-size:9.5px}
+}

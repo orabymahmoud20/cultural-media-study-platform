@@ -7,12 +7,16 @@ const SITE = {
 
 const CHAPTERS = [1, 2, 3, 4].map(function (i) { return CH[i]; });
 
+function deckImg(key, n) { return "assets/deck/" + key + "/p" + String(n).padStart(3, "0") + ".webp"; }
 function bookImg(n) { return "assets/book/p" + String(n).padStart(3, "0") + ".webp"; }
 function bookCount(ch) { return ch.book.to - ch.book.from + 1; }
 function printedPage(pdfPage) { var p = pdfPage - 6; return p >= 0 ? "ص " + p : "غلاف"; }
 
 /* ===== PDF mode ===== */
 var BOOK_PDF = { file: "book", pages: 113 };
+var DECK_PDF = {
+  c4a: { file: "ch4-deck", pages: 20, start: 1 }
+};
 function pdfPath(file) { return "assets/pdf/" + file + ".pdf"; }
 function pdfURL(file, page, zoom) { return pdfPath(file) + "#page=" + page + "&zoom=" + (zoom || "page-width"); }
 function pdfIndexPath(file) { return "assets/search/" + file + ".js"; }
