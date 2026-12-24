@@ -41,7 +41,6 @@ function openProject() {
 }
 
 function openBook(chId) {
-  if (chId && !CH[chId]) return;
   var from, to, title, sub;
   if (chId === 0) { from = 1; to = SITE.pages; title = "الكتاب كامل — " + SITE.bookTitle; sub = SITE.pages + " صفحة"; }
   else { var ch = CH[chId]; from = ch.book.from; to = ch.book.to; title = "صفحات الكتاب — الفصل " + chId; sub = "الكتاب " + ch.book.printed; }
