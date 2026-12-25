@@ -7,9 +7,10 @@ const SITE = {
 
 const CHAPTERS = [1, 2, 3, 4].map(function (i) { return CH[i]; });
 
-function infoImg(ch, n) { return "assets/infographic/ch" + ch + "/p" + String(n).padStart(3, "0") + ".webp"; }
-function deckImg(key, n) { return "assets/deck/" + key + "/p" + String(n).padStart(3, "0") + ".webp"; }
-function bookImg(n) { return "assets/book/p" + String(n).padStart(3, "0") + ".webp"; }
+var ASSET_V = "?v=3";
+function infoImg(ch, n) { return "assets/infographic/ch" + ch + "/p" + String(n).padStart(3, "0") + ".webp" + ASSET_V; }
+function deckImg(key, n) { return "assets/deck/" + key + "/p" + String(n).padStart(3, "0") + ".webp" + ASSET_V; }
+function bookImg(n) { return "assets/book/p" + String(n).padStart(3, "0") + ".webp" + ASSET_V; }
 function bookCount(ch) { return ch.book.to - ch.book.from + 1; }
 function printedPage(pdfPage) { var p = pdfPage - 6; return p >= 0 ? "ص " + p : "غلاف"; }
 

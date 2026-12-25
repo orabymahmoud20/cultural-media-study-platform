@@ -84,7 +84,7 @@ function renderViewer() {
     '<button class="vbtn" id="v-close">إغلاق ✕</button></div>' +
     '<div class="vstage" id="v-stage">' +
     '<button class="arrow prev" id="v-prev" title="السابق">›</button>' +
-    '<div class="page-wrap" id="page-wrap"><img id="v-img" src="' + V.images[V.i] + '" alt=""></div>' +
+    '<div class="page-wrap" id="page-wrap"><img id="v-img" src="' + V.images[V.i] + '" alt=""><div class="vload" id="v-load">جاري تحميل الصفحة…</div></div>' +
     '<button class="arrow next" id="v-next" title="التالي">‹</button>' +
     '</div>' +
     '<div class="vfoot">' +
@@ -123,8 +123,9 @@ function renderViewer() {
   document.getElementById("v-thumb").onclick = function () { thumbs.style.display = thumbs.style.display === "none" ? "flex" : "none"; };
   if (V.fitWidth) { var stg = document.getElementById("v-stage"); if (stg) stg.classList.add("tall"); }
   var img = document.getElementById("v-img");
-  img.onload = applyFit;
-  if (img.complete) applyFit();
+  img.onload = function () { vLoadDone(); applyFit(); };
+  img.onerror = function () { vLoadFail(); };
+  if (img.complete && img.naturalWidth) { vLoadDone(); applyFit(); }
 }
 
 function setZoom(z) {
@@ -162,9 +163,39 @@ function panBy(dx, dy) {
 
 window.addEventListener("resize", function () { if (V.open && V.type !== "pdf") applyFit(); if (PV.open && PV.mode === "img") pdfFit(); });
 
+function vLoadShow() {
+  var l = document.getElementById("v-load"), im = document.getElementById("v-img");
+  if (im) im.style.visibility = "hidden";
+  if (l) { l.style.display = "flex"; l.innerHTML = "جاري تحميل الصفحة…"; }
+}
+function vLoadDone() {
+  var l = document.getElementById("v-load"), im = document.getElementById("v-img");
+  if (im) im.style.visibility = "visible";
+  if (l) l.style.display = "none";
+}
+function vLoadFail() {
+  var l = document.getElementById("v-load");
+  if (!l) return;
+  var src = V.images[V.i] || "";
+  var im2 = document.getElementById("v-img");
+  if (im2) im2.style.visibility = "hidden";
+  l.style.display = "flex";
+  l.innerHTML = '<div class="vloadbox"><b>الصفحة مش راضية تتحمّل</b><span>اتأكد من النت وجرّب تاني.</span>' +
+    '<button class="vbtn" id="v-retry">إعادة المحاولة</button></div>';
+  var btn = document.getElementById("v-retry");
+  if (btn) btn.onclick = function () {
+    var im = document.getElementById("v-img");
+    if (!im) return;
+    vLoadShow();
+    im.src = src.split("&r=")[0] + "&r=" + Date.now();
+  };
+}
+
 function updateViewer() {
   var img = document.getElementById("v-img"); if (!img) return;
-  img.onload = applyFit;
+  vLoadShow();
+  img.onload = function () { vLoadDone(); applyFit(); };
+  img.onerror = function () { vLoadFail(); };
   img.src = V.images[V.i];
   document.getElementById("v-range").value = V.i;
   var pi = document.getElementById("v-page"); if (pi) pi.value = V.i + 1;
