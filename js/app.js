@@ -419,30 +419,46 @@ function renderSummary(id) {
       c.summary.points.map(function (x) { return '<li>' + x.t + (x.p ? ' <span class="qref">' + x.p + '</span>' : '') + '</li>'; }).join("") + '</ul>' +
       (c.summary.takeaway ? '<div class="takeaway">' + c.summary.takeaway + '</div>' : '');
   }
-  var h = "", open = false;
-  var HSTYLE = "display:flex;gap:10px;align-items:baseline;margin:28px 0 10px;font-size:19px;line-height:1.6;color:var(--acc)";
-  var NSTYLE = "flex:0 0 auto;width:27px;height:27px;border-radius:50%;background:var(--acc-soft);color:var(--acc);display:inline-flex;align-items:center;justify-content:center;font-size:14px;font-weight:700";
-  var SUBS = "margin:8px 0 0;padding-inline-start:26px;list-style:circle;font-size:16px;line-height:1.8";
-  S.blocks.forEach(function (b) {
+  var blocks = S.blocks || [];
+  var heads = [];
+  blocks.forEach(function (b, i) { if (b.t === "h" || b.t === "h2") heads.push({ i: i, b: b }); });
+
+  var h = "";
+  if (heads.length > 2) {
+    h += '<nav class="toc" aria-label="محتويات الملخص"><b>محتويات الملخص</b><div class="toclist">' +
+      heads.map(function (x) {
+        return '<button class="toclink' + (x.b.t === "h2" ? " l2" : "") + '" data-scroll="sum-' + x.i + '">' +
+          (x.b.t === "h" ? '<span class="tocn">' + x.b.n + '</span>' : '<span class="tocd">•</span>') + x.b.x + '</button>';
+      }).join("") + '</div></nav>';
+  }
+
+  var open = false;
+  var closeList = function () { if (open) { h += "</ul>"; open = false; } };
+  var SUBS = "margin:8px 0 0;padding-inline-start:26px;list-style:circle;font-size:15.5px;line-height:1.85";
+  blocks.forEach(function (b, i) {
     if (b.t === "h") {
-      if (open) { h += "</ul>"; open = false; }
-      h += '<h3 style="' + HSTYLE + '"><span style="' + NSTYLE + '">' + b.n + '</span><span>' + b.x + '</span></h3>';
+      closeList();
+      h += '<h3 id="sum-' + i + '" class="sumh"><span class="sumn">' + b.n + '</span><span>' + b.x + '</span></h3>';
+    } else if (b.t === "h2") {
+      closeList();
+      h += '<h4 id="sum-' + i + '" class="sumh2">' + b.x + '</h4>';
     } else if (b.t === "p") {
-      if (open) { h += "</ul>"; open = false; }
+      closeList();
       h += '<p>' + b.x + '</p>';
     } else {
       if (!open) { h += '<ul class="points">'; open = true; }
       h += '<li>' + (b.n ? "<b>" + b.n + ".</b> " : "") + sumLead(b.x);
       if (b.subs && b.subs.length) {
         h += '<ul style="' + SUBS + '">' + b.subs.map(function (sub) {
-          return '<li style="margin-bottom:6px">' + (sub.n ? "<b>" + sub.n + ".</b> " : "") + sumLead(sub.x) + '</li>';
+          return '<li style="margin-bottom:7px">' + (sub.n ? "<b>" + sub.n + ".</b> " : "") + sumLead(sub.x) + '</li>';
         }).join("") + '</ul>';
       }
       h += '</li>';
     }
   });
-  if (open) h += "</ul>";
-  return '<div style="max-width:820px">' + h + '</div>';
+  closeList();
+  h += '<div class="sumtop"><button class="btn btn-ghost btn-sm" data-scroll="sum">↑ لفوق</button></div>';
+  return '<div class="sumwrap">' + h + '</div>';
 }
 
 /* ================= bank events ================= */
