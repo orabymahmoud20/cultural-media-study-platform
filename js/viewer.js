@@ -160,7 +160,7 @@ function panBy(dx, dy) {
   st.scrollLeft += dx; st.scrollTop += dy;
 }
 
-window.addEventListener("resize", function () { if (V.open && V.type !== "pdf") applyFit(); });
+window.addEventListener("resize", function () { if (V.open && V.type !== "pdf") applyFit(); if (PV.open && PV.mode === "img") pdfFit(); });
 
 function updateViewer() {
   var img = document.getElementById("v-img"); if (!img) return;
@@ -262,14 +262,40 @@ document.addEventListener("mousedown", function (e) {
   document.addEventListener("mousemove", mv); document.addEventListener("mouseup", up);
 });
 
-/* ================= PDF mode (native viewer in our chrome) ================= */
-var PV = { open: false, file: null, pages: 0, page: 1, zoom: "page-width", title: "", note: "", idx: null, loading: false, results: [], ri: 0 };
+/* ================= PDF mode: عارض صفحات + وضع PDF الأصلي ================= */
+var PV = { open: false, file: null, pages: 0, page: 1, zoom: 1, mode: "img", imgs: null, title: "", idx: null, loading: false, results: [], ri: 0 };
 
-var PDF_NOTE = "وضع PDF: للبحث وتحديد النص والتكبير — والتقليب بحركة الصفحة موجود في وضع الصور. التنقل هنا بيعيد تحميل الملف، فأسهم العارض نفسه أسرع للقراءة المتصلة. لو المتصفح مش عارض الملف جوه الصفحة، اضغط «فتح في تاب جديد».";
+function pdfPages(file) {
+  var m = /^ch([1-4])-info$/.exec(file || "");
+  if (m) {
+    var ch = +m[1], n = INFO_PAGES[ch] || 0, a = [];
+    for (var i = 1; i <= n; i++) a.push(infoImg(ch, i));
+    return a.length ? a : null;
+  }
+  if (file === "book") {
+    var b = [];
+    for (var p = 1; p <= BOOK_PDF.pages; p++) b.push(bookImg(p));
+    return b;
+  }
+  for (var k in DECK_PDF) {
+    if (DECK_PDF[k].file === file) {
+      var d = [], c = DECK_PDF[k].pages;
+      for (var j = 1; j <= c; j++) d.push(deckImg(k, j));
+      return d;
+    }
+  }
+  return null;
+}
+
+function pdfHintText() {
+  if (PV.mode === "img") return "كبّر بإصبعين أو بدبل كليك · اسحب للتنقل · اسحب يمين/شمال لتقليب الصفحات";
+  return "وضع PDF الأصلي: لتحديد النص والبحث · التكبير هنا بيعيد تحميل الصفحة";
+}
 
 function openPdf(o) {
-  if (V.open) { V.open = false; }
-  PV = { open: true, file: o.file, pages: o.pages, page: Math.min(Math.max(1, o.page || 1), o.pages), zoom: "page-width", title: o.title || "PDF", note: o.note || "", idx: null, loading: false, results: [], ri: 0 };
+  V.open = false;
+  var imgs = pdfPages(o.file);
+  PV = { open: true, file: o.file, pages: o.pages, page: Math.min(Math.max(1, o.page || 1), o.pages), zoom: 1, mode: imgs ? "img" : "pdf", imgs: imgs, title: o.title || "PDF", idx: null, loading: false, results: [], ri: 0 };
   renderPdf();
 }
 
@@ -280,61 +306,213 @@ function renderPdf() {
   viewer.innerHTML =
     '<div class="vhead"><div><div class="vt">' + PV.title + '</div><div class="vs">' + pdfPath(PV.file) + '</div></div>' +
     '<div class="spacer"></div>' +
-    '<a class="vbtn" id="pdf-new" target="_blank" rel="noopener" href="' + pdfURL(PV.file, PV.page, PV.zoom) + '">فتح في تاب جديد ↗</a>' +
-    '<a class="vbtn" download href="' + pdfPath(PV.file) + '">حفظ الملف</a>' +
+    '<button class="vbtn" id="pdf-full" title="ملء الشاشة">⛶ ملء الشاشة</button>' +
+    '<a class="vbtn" id="pdf-new" target="_blank" rel="noopener" href="' + pdfURL(PV.file, PV.page, "page-width") + '" title="فتح في تاب جديد">↗</a>' +
+    '<a class="vbtn" download href="' + pdfPath(PV.file) + '" title="حفظ الملف">حفظ</a>' +
     '<button class="vbtn" id="v-close">إغلاق ✕</button></div>' +
-    '<div class="pdfnote">' + PDF_NOTE + '</div>' +
     '<div class="pdftools">' +
-      '<button class="vbtn" data-pdfnav="-1">→ السابق</button>' +
+      '<button class="vbtn pbtn" data-pdfnav="-1" title="الصفحة السابقة">→ السابق</button>' +
       '<span class="pcounter" id="pdfcounter">صفحة ' + PV.page + ' من ' + PV.pages + '</span>' +
-      '<button class="vbtn" data-pdfnav="1">التالي ←</button>' +
-      '<span class="psep"></span>' +
-      '<input id="pdfpage" class="pinput" type="number" min="1" max="' + PV.pages + '" value="' + PV.page + '">' +
-      '<button class="vbtn" data-pdfgo="1">اذهب</button>' +
-      '<select id="pdfzoom" class="pinput">' +
-        '<option value="page-width">عرض الصفحة</option>' +
-        '<option value="page-fit">الصفحة كاملة</option>' +
-        '<option value="125">تكبير 125%</option>' +
-        '<option value="150">تكبير 150%</option>' +
-        '<option value="200">تكبير 200%</option>' +
-      '</select>' +
-      '<span class="psep"></span>' +
+      '<button class="vbtn pbtn" data-pdfnav="1" title="الصفحة التالية">التالي ←</button>' +
+      '<input id="pdfpage" class="pinput" type="number" min="1" max="' + PV.pages + '" value="' + PV.page + '" title="رقم الصفحة">' +
+      '<button class="vbtn pbtn" data-pdfgo="1">اذهب</button>' +
+    '</div>' +
+    '<div class="pdftools">' +
+      '<button class="vbtn pbtn" id="pdf-zout" title="تصغير" aria-label="تصغير">−</button>' +
+      '<span class="pzoomval" id="pdf-zval">100%</span>' +
+      '<button class="vbtn pbtn" id="pdf-zin" title="تكبير" aria-label="تكبير">+</button>' +
+      '<button class="vbtn pbtn" id="pdf-zfit" title="ملاءمة عرض الشاشة">ملاءمة العرض</button>' +
+      (PV.imgs ? '<button class="vbtn pbtn" id="pdf-mode" title="' + (PV.mode === "img" ? "فتح ملف PDF الأصلي لتحديد النص" : "رجوع لوضع الصور") + '">' + (PV.mode === "img" ? "PDF" : "صور") + '</button>' : '') +
+      '<button class="vbtn pbtn" id="pdf-searchtoggle" title="بحث في الملف">🔍</button>' +
+    '</div>' +
+    '<div class="pdftools psearchrow" id="pdf-searchrow">' +
       '<input id="pdfq" class="pinput psearch" type="search" placeholder="ابحث في الملف (عربي أو إنجليزي)…">' +
-      '<button class="vbtn" data-pdfsearch="1">بحث</button>' +
+      '<button class="vbtn pbtn" data-pdfsearch="1">بحث</button>' +
     '</div>' +
     '<div class="sres" id="pdfres"></div>' +
-    '<div class="pdfwrap"><iframe id="pdframe" title="PDF"></iframe><div class="pdfload" id="pdfload">جاري فتح الصفحة…</div></div>';
+    '<div class="pdfhint" id="pdfhint">' + pdfHintText() + '</div>' +
+    '<div class="pdfstage" id="pdfstage"></div>';
 
   document.getElementById("v-close").onclick = function () { closePdf(); };
-  var frame = document.getElementById("pdframe");
-  frame.onload = function () { var l = document.getElementById("pdfload"); if (l) l.style.display = "none"; };
-  document.getElementById("pdfzoom").onchange = function () { PV.zoom = this.value; pdfGo(PV.page); };
+  document.getElementById("pdf-full").onclick = function () { pdfToggleFull(); };
+  document.getElementById("pdf-zin").onclick = function () { pdfSetZoom(PV.zoom + 0.25); };
+  document.getElementById("pdf-zout").onclick = function () { pdfSetZoom(PV.zoom - 0.25); };
+  document.getElementById("pdf-zfit").onclick = function () { pdfSetZoom(1); };
+  var mb = document.getElementById("pdf-mode");
+  if (mb) mb.onclick = function () { PV.mode = PV.mode === "img" ? "pdf" : "img"; PV.zoom = 1; renderPdf(); };
+  var sr = document.getElementById("pdf-searchrow");
+  document.getElementById("pdf-searchtoggle").onclick = function () {
+    var on = sr.style.display !== "flex";
+    sr.style.display = on ? "flex" : "none";
+    if (on) document.getElementById("pdfq").focus();
+  };
   document.getElementById("pdfq").addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); doPdfSearch(); } });
   document.getElementById("pdfpage").addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); var n = parseInt(this.value, 10); if (n) pdfGo(n); } });
+  renderPdfStage();
   pdfGo(PV.page, true);
 }
+
+function renderPdfStage() {
+  var st = document.getElementById("pdfstage");
+  if (!st) return;
+  if (PV.mode === "img") {
+    st.innerHTML = '<div class="pdfpage" id="pdfpage-wrap"><img id="pdfimg" alt=""></div>';
+    var img = document.getElementById("pdfimg");
+    img.onload = pdfFit;
+    img.style.width = "100%";
+  } else {
+    st.innerHTML = '<div class="pdfwrap"><iframe id="pdframe" title="PDF"></iframe><div class="pdfload" id="pdfload">جاري فتح الصفحة…</div></div>';
+    var f = document.getElementById("pdframe");
+    f.onload = function () { var l = document.getElementById("pdfload"); if (l) l.style.display = "none"; };
+  }
+}
+
+function pdfAnchorAt(x, y) {
+  var wrap = document.getElementById("pdfpage-wrap");
+  if (!wrap) return null;
+  var r = wrap.getBoundingClientRect();
+  if (!r.width) return null;
+  return { fx: (x - r.left) / r.width, fy: (y - r.top) / r.height, sx: x, sy: y };
+}
+
+function pdfSetZoom(z, fx) {
+  z = Math.min(6, Math.max(1, Math.round(z * 100) / 100));
+  if (Math.abs(z - PV.zoom) < 0.001) return;
+  var st = document.getElementById("pdfstage"), wrap = document.getElementById("pdfpage-wrap");
+  PV.zoom = z;
+  var zv = document.getElementById("pdf-zval");
+  if (zv) zv.textContent = Math.round(PV.zoom * 100) + "%";
+  if (PV.mode !== "img") { pdfGo(PV.page); return; }
+  pdfFit();
+  if (!st || !wrap) return;
+  var rtl = getComputedStyle(st).direction === "rtl";
+  if (fx) {
+    var b1 = wrap.getBoundingClientRect();
+    var moveX = fx.sx - (b1.left + fx.fx * b1.width);
+    var moveY = fx.sy - (b1.top + fx.fy * b1.height);
+    st.scrollLeft += (rtl ? moveX : -moveX);
+    st.scrollTop -= moveY;
+  } else {
+    st.scrollLeft = 0;
+    st.scrollTop = 0;
+  }
+}
+
+function pdfFit() {
+  var st = document.getElementById("pdfstage"), wrap = document.getElementById("pdfpage-wrap"), img = document.getElementById("pdfimg");
+  if (!st || !wrap || !img) return;
+  var avail = st.clientWidth - 12;
+  var w = Math.max(60, Math.floor(avail * PV.zoom));
+  wrap.style.width = w + "px";
+  img.style.width = "100%";
+  img.style.height = "auto";
+  st.style.overflowX = PV.zoom > 1.001 ? "auto" : "hidden";
+  var zv = document.getElementById("pdf-zval");
+  if (zv) zv.textContent = Math.round(PV.zoom * 100) + "%";
+}
+
+function pdfToggleFull() {
+  var el = viewer;
+  var fs = document.fullscreenElement || document.webkitFullscreenElement;
+  if (!fs) {
+    var req = el.requestFullscreen || el.webkitRequestFullscreen;
+    if (req) { var r = req.call(el); if (r && r.catch) r.catch(function () {}); }
+  } else {
+    var ex = document.exitFullscreen || document.webkitExitFullscreen;
+    if (ex) ex.call(document);
+  }
+}
+
+document.addEventListener("fullscreenchange", function () {
+  var b = document.getElementById("pdf-full");
+  var fs = document.fullscreenElement || document.webkitFullscreenElement;
+  if (b) b.textContent = fs ? "خروج من ملء الشاشة ⤡" : "ملء الشاشة ⛶";
+  if (PV.open && PV.mode === "img") setTimeout(pdfFit, 80);
+});
 
 function pdfGo(page, first) {
   page = Math.min(Math.max(1, page), PV.pages);
   PV.page = page;
   var c = document.getElementById("pdfcounter"); if (c) c.textContent = "صفحة " + page + " من " + PV.pages;
   var pi = document.getElementById("pdfpage"); if (pi) pi.value = page;
-  var nl = document.getElementById("pdf-new"); if (nl) nl.href = pdfURL(PV.file, page, PV.zoom);
-  var f = document.getElementById("pdframe");
-  if (f) {
-    var l = document.getElementById("pdfload");
-    if (l) l.style.display = "flex";
-    f.src = pdfPath(PV.file) + "?p=" + page + "&z=" + PV.zoom + "#page=" + page + "&zoom=" + PV.zoom;
+  var nl = document.getElementById("pdf-new"); if (nl) nl.href = pdfURL(PV.file, page, PV.zoom <= 1.001 ? "page-width" : String(Math.round(PV.zoom * 100)));
+  if (PV.mode === "img") {
+    var img = document.getElementById("pdfimg");
+    var src = PV.imgs && PV.imgs[page - 1];
+    if (img && src) { img.onload = pdfFit; img.src = src; }
+    var st = document.getElementById("pdfstage");
+    if (st) { st.scrollTop = 0; st.scrollLeft = 0; }
+  } else {
+    var f = document.getElementById("pdframe");
+    if (f) {
+      var l = document.getElementById("pdfload");
+      if (l) l.style.display = "flex";
+      var z = PV.zoom <= 1.001 ? "page-width" : String(Math.round(PV.zoom * 100));
+      f.src = pdfPath(PV.file) + "?p=" + page + "&z=" + z + "#page=" + page + "&zoom=" + z;
+    }
   }
+  var fs = document.getElementById("pdfstage");
+  if (fs) fs.scrollTop = 0;
 }
 
 function closePdf() {
+  if (document.fullscreenElement) { try { document.exitFullscreen(); } catch (e) {} }
   PV.open = false;
   viewer.classList.remove("open");
   viewer.innerHTML = "";
   viewer.setAttribute("aria-hidden", "true");
   document.body.style.overflow = "";
 }
+
+/* touch: pinch + pan + swipe inside the PDF page viewer */
+var ptx = 0, pty = 0, ppinch0 = 0, ppinchZ = 1, ppinchAnchor = null, ppan = null, pmoved = false, plastTap = 0;
+document.addEventListener("touchstart", function (e) {
+  if (!PV.open || PV.mode !== "img") return;
+  if (e.touches.length === 2) {
+    ppinch0 = touchDist(e.touches); ppinchZ = PV.zoom; ppan = null;
+    ppinchAnchor = pdfAnchorAt((e.touches[0].clientX + e.touches[1].clientX) / 2, (e.touches[0].clientY + e.touches[1].clientY) / 2);
+    return;
+  }
+  ptx = e.touches[0].clientX; pty = e.touches[0].clientY; pmoved = false;
+  if (PV.zoom > 1.001) ppan = { x: ptx, y: pty };
+}, { passive: true });
+document.addEventListener("touchmove", function (e) {
+  if (!PV.open || PV.mode !== "img") return;
+  if (e.touches.length === 2) {
+    if (e.cancelable) e.preventDefault();
+    if (!ppinch0) { ppinch0 = touchDist(e.touches); ppinchZ = PV.zoom; ppinchAnchor = null; }
+    var mx = (e.touches[0].clientX + e.touches[1].clientX) / 2;
+    var my = (e.touches[0].clientY + e.touches[1].clientY) / 2;
+    var anc = ppinchAnchor ? { fx: ppinchAnchor.fx, fy: ppinchAnchor.fy, sx: mx, sy: my } : pdfAnchorAt(mx, my);
+    pdfSetZoom(ppinchZ * touchDist(e.touches) / ppinch0, anc);
+    pmoved = true; return;
+  }
+  if (ppan && PV.zoom > 1.001) {
+    if (e.cancelable) e.preventDefault();
+    var st = document.getElementById("pdfstage");
+    if (st) { st.scrollLeft += ppan.x - e.touches[0].clientX; st.scrollTop += ppan.y - e.touches[0].clientY; }
+    ppan = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+    pmoved = true;
+  }
+}, { passive: false });
+document.addEventListener("touchend", function (e) {
+  if (!PV.open || PV.mode !== "img") return;
+  if (e.touches.length === 0) { ppinch0 = 0; ppinchAnchor = null; ppan = null; }
+  if (pmoved) { pmoved = false; return; }
+  var dx = e.changedTouches[0].clientX - ptx, dy = e.changedTouches[0].clientY - pty;
+  if (Math.abs(dx) < 12 && Math.abs(dy) < 12) {
+    var now = Date.now();
+    if (now - plastTap < 320) {
+      plastTap = 0;
+      pdfSetZoom(PV.zoom > 1.2 ? 1 : 2.4, pdfAnchorAt(e.changedTouches[0].clientX, e.changedTouches[0].clientY));
+      return;
+    }
+    plastTap = now;
+  }
+  if (PV.zoom > 1.001) return;
+  if (Math.abs(dx) < 45 || Math.abs(dy) > Math.abs(dx)) return;
+  pdfGo(dx < 0 ? PV.page + 1 : PV.page - 1);
+}, { passive: true });
 
 function normAr(s) {
   return (s || "")
