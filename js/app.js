@@ -342,12 +342,36 @@ function updateScoreBar() {
 function essayPanel(id) {
   var es = (window.ESSAY || []).filter(function (x) { return x.ch === id; });
   if (!es.length) return '<div class="qcard"><div class="qtext">مفيش أسئلة مقالية للفصل ده.</div><div class="small">الأسئلة المقالية اتعملت للفصل التاني.</div></div>';
-  return '<div class="sub">الأسئلة المقالية للفصل ' + id + ' بإجاباتها النموذجية، والمرجع في الكتاب جانب كل إجابة.</div>' +
+  return answersBox(id) + '<div class="sub">الأسئلة المقالية للفصل ' + id + ' بإجاباتها النموذجية، والمرجع في الكتاب جانب كل إجابة.</div>' +
     es.map(function (x, i) {
       return '<div class="qcard"><div class="qhead"><span class="qnum">' + (i + 1) + '</span>' + (x.p ? '<span class="qref">' + x.p + '</span>' : '') + '</div>' +
         '<div class="qtext">' + x.q + '</div>' +
-        '<details class="ans"><summary>شوف الإجابة النموذجية</summary><ul>' + x.a.map(function (l) { return '<li>' + l + '</li>'; }).join("") + '</ul></details></div>';
+        '<details class="ans"><summary>شوف الإجابة النموذجية</summary><ul>' + x.a.map(function (l) { return '<li>' + l + '</li>'; }).join("") + '</ul></details>' +
+        (function () { var m = answerFor(id, x.q); return m ? '<a class="btn btn-ghost btn-sm ansgo" href="#/ch/' + id + '/answer/' + m.key + '">' + ICON.summary + 'الإجابة الكاملة: ' + m.title + '</a>' : ''; })() +
+        '</div>';
     }).join("");
+}
+
+/* ================= model essay answers ================= */
+var ANS_KEYS = { story: ["القصة الرقمية"], books: ["الكتب المصورة", "الكتاب التفاعلي"], poetry: ["الشعر الرقمي"], songs: ["الأغاني", "الأناشيد"], theatre: ["المسرح"] };
+function answersFor(id) { return (window.ESSAY_ANS || []).filter(function (a) { return a.ch === id; }); }
+function answerFor(chId, q) {
+  var list = answersFor(chId);
+  for (var i = 0; i < list.length; i++) {
+    var ks = ANS_KEYS[list[i].key] || [list[i].title];
+    for (var k = 0; k < ks.length; k++) { if (q && q.indexOf(ks[k]) > -1) return list[i]; }
+  }
+  return null;
+}
+function answersBox(id) {
+  var list = answersFor(id);
+  if (!list.length) return "";
+  return '<div class="ansbox"><b>الإجابات المقالية النموذجية</b>' +
+    '<div class="small">إجابة جاهزة لكل نوع من أنواع الوسائط — من ملفات الإجابات النموذجية.</div>' +
+    '<div class="anscards">' + list.map(function (a, i) {
+      return '<a class="anscard" href="#/ch/' + id + '/answer/' + a.key + '"><span class="ansn">' + (i + 1) + '</span><span>' + a.title + '</span></a>';
+    }).join("") + '</div>' +
+    '<div class="small" style="margin-top:10px">باقي الأنواع (٦–٩) هتتضاف هنا أول ما توصل.</div></div>';
 }
 
 /* ================= chapter summaries ================= */
@@ -404,6 +428,28 @@ function renderSummary(id) {
   closeList();
   h += '<div class="sumtop"><button class="btn btn-ghost btn-sm" data-scroll="sum">↑ لفوق</button></div>';
   return '<div class="sumwrap">' + h + '</div>';
+}
+
+/* ================= one model answer ================= */
+function viewAnswer(id, key) {
+  var list = answersFor(id), a = null;
+  for (var i = 0; i < list.length; i++) { if (list[i].key === key) a = list[i]; }
+  if (!a) { location.hash = "#/ch/" + id + "/quiz/essay"; return; }
+  setCh(id);
+  document.title = a.title + " — إجابة نموذجية";
+  var h = "";
+  a.blocks.forEach(function (b) {
+    if (b.t === "h2") h += '<h3 class="ansh">' + b.x + '</h3>';
+    else if (b.t === "p") h += '<p>' + b.x + '</p>';
+    else h += '<div class="ansli"><b>' + (b.n || "") + '.</b> ' + b.x + '</div>';
+  });
+  app.innerHTML =
+    '<div class="chhero"><div class="crumb"><a href="#/">الفصول</a> / <a href="#/ch/' + id + '">الفصل ' + id + '</a> / <a href="#/ch/' + id + '/quiz/essay">المقالي</a></div>' +
+    '<h1>' + a.title + '</h1><div class="en" style="text-align:right">إجابة مقالية نموذجية — من الكتاب</div></div>' +
+    (a.question ? '<div class="qcard"><div class="qhead"><span class="qref">السؤال</span></div><div class="qtext">' + a.question + '</div></div>' : '') +
+    '<div class="ansbody">' + h + '</div>' +
+    '<div class="sumtop"><a class="btn btn-ghost btn-sm" href="#/ch/' + id + '/quiz/essay">← رجوع للأسئلة المقالية</a></div>';
+  window.scrollTo(0, 0);
 }
 
 /* ================= bank events ================= */

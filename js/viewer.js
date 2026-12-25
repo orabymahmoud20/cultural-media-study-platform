@@ -418,6 +418,7 @@ function route(keepScroll) {
   if (parts[0] === "ch") {
     var id = parseInt(parts[1], 10);
     if (parts[2] === "quiz") { viewBank(id, parts[3]); setNav("ch"); window.scrollTo(0, 0); return; }
+    if (parts[2] === "answer") { viewAnswer(id, parts[3]); setNav("ch"); return; }
     viewChapter(id); setNav("ch");
     if (parts[2] === "deck") { openDeck(id, parts[3]); return; }
     if (parts[2] === "book") { openBook(id); return; }

@@ -463,3 +463,26 @@ pre.code code{font-family:inherit;white-space:pre}
   .toc{padding:12px 13px}
   .toclink{font-size:14.5px}
 }
+
+/* ---------- model essay answers ---------- */
+.ansbox{background:var(--surface-2);border:1px solid var(--line);border-radius:16px;padding:14px 16px;margin:0 0 20px}
+.ansbox>b{display:block;font-size:16px;margin-bottom:4px}
+.anscards{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:10px}
+.anscard{display:flex;align-items:center;gap:9px;padding:11px 12px;border:1px solid var(--line);border-radius:12px;
+  background:#fff;font-size:14.5px;font-weight:700;line-height:1.5;color:var(--ink)}
+.anscard:hover{border-color:var(--acc);color:var(--acc)}
+.anscard .ansn{flex:0 0 auto;width:24px;height:24px;border-radius:50%;background:var(--acc-soft);color:var(--acc);
+  display:inline-flex;align-items:center;justify-content:center;font-size:12.5px}
+.ansgo{margin-top:12px}
+.ansbody{max-width:860px}
+.ansbody p{font-size:17px;line-height:1.95;margin:0 0 12px}
+.ansh{margin:26px 0 10px;font-size:19px;color:var(--acc);border-bottom:1px solid var(--line);padding-bottom:7px}
+.ansli{font-size:17px;line-height:1.95;margin:0 0 10px;padding-inline-start:6px}
+.ansli b{color:var(--acc);margin-inline-end:6px}
+@media (max-width:560px){.anscards{grid-template-columns:1fr}.ansbody p,.ansli{font-size:16.5px;line-height:1.9}}
+.anscards{min-width:0}
+.anscard{min-width:0;overflow-wrap:anywhere}
+.anscard span:last-child{min-width:0}
+.qtabs{flex-wrap:wrap}
+@media (max-width:560px){.qtabs .qtab{font-size:13px;padding:8px 12px}}
+.ansgo{white-space:normal;text-align:start;line-height:1.55;max-width:100%}
