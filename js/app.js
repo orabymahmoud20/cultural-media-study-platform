@@ -110,8 +110,12 @@ function viewFiles() {
       '<button class="btn btn-ghost btn-sm" data-pdfopen="book" data-pdfpages="' + BOOK_PDF.pages + '" data-pdfpage="' + ch.book.from + '" data-pdftitle="الكتاب — الفصل ' + ch.id + '">' + ICON.pdf + 'PDF</button>');
     rows += fileRow(ICON.summary, "ملخص الفصل " + ch.id, ch.title,
       '<a class="btn btn-ghost btn-sm" href="#/ch/' + ch.id + '">' + ICON.play + 'افتح</a>');
-    if (INFO_PAGES[ch.id]) rows += fileRow(ICON.summary, "إنفوجرافيك الفصل " + ch.id, INFO_PAGES[ch.id] + " صفحات — ملخص الفصل في صورة",
-      '<button class="btn btn-ghost btn-sm" data-info="' + ch.id + '">' + ICON.play + 'افتح</button>');
+    if (INFO_PAGES[ch.id]) {
+      var ip = INFO_PDF[ch.id];
+      rows += fileRow(ICON.summary, "إنفوجرافيك الفصل " + ch.id, INFO_PAGES[ch.id] + " صفحات بالحجم الكامل",
+        '<button class="btn btn-ghost btn-sm" data-info="' + ch.id + '">' + ICON.play + 'افتح</button>' +
+        (ip ? '<button class="btn btn-ghost btn-sm" data-pdfopen="' + ip.file + '" data-pdfpages="' + ip.pages + '" data-pdfpage="1" data-pdftitle="إنفوجرافيك الفصل ' + ch.id + ' — PDF A3">' + ICON.pdf + 'PDF A3</button>' : ''));
+    }
     (ch.decks || []).forEach(function (d) {
       var dp = DECK_PDF[d.key] || { file: "", pages: d.count, start: 1 };
       rows += fileRow(ICON.slides, d.title, (d.src || "") + " · " + d.count + " شريحة",
@@ -170,10 +174,17 @@ function deckPanel(ch, badge) {
 function infoCard(ch) {
   var n = INFO_PAGES[ch.id] || 0;
   if (!n) return "";
+  var pdf = INFO_PDF[ch.id] || null;
+  var chips = "";
+  for (var i = 1; i <= n; i++) chips += '<button data-info="' + ch.id + '" data-infopage="' + i + '" aria-label="صفحة ' + i + '">' + i + '</button>';
   return '<div class="memocard"><div class="mico">' + ICON.summary + '</div>' +
     '<div class="minfo"><b>إنفوجرافيك الفصل ' + ch.id + '</b>' +
-    '<span>' + n + (n === 1 ? ' صفحة' : ' صفحات') + ' — ملخص الفصل في صورة واحدة، بتتكبر وتتقلب صفحة صفحة.</span></div>' +
-    '<div class="macts"><button class="btn btn-primary btn-sm" data-info="' + ch.id + '">' + ICON.play + 'افتح الإنفوجرافيك</button></div></div>';
+    '<span>' + n + ' صفحات بالحجم الكامل — دوس على رقم الصفحة تفتحها على طول، أو افتحها كلها وتقلّب بينها.</span>' +
+    '<div class="infopages">' + chips + '</div></div>' +
+    '<div class="macts">' +
+    '<button class="btn btn-primary btn-sm" data-info="' + ch.id + '">' + ICON.play + 'افتح الإنفوجرافيك</button>' +
+    (pdf ? '<button class="btn btn-ghost btn-sm" data-pdfopen="' + pdf.file + '" data-pdfpages="' + pdf.pages + '" data-pdfpage="1" data-pdftitle="إنفوجرافيك الفصل ' + ch.id + ' — PDF A3">' + ICON.pdf + 'PDF A3</button>' : '') +
+    '</div></div>';
 }
 
 function viewChapter(id) {
@@ -476,7 +487,8 @@ document.addEventListener("click", function (e) {
     if (!n) return;
     var imgs = [];
     for (var i = 1; i <= n; i++) imgs.push(infoImg(cid, i));
-    openImages("إنفوجرافيك الفصل " + cid, n + " صفحات — " + (CH[cid] ? CH[cid].title : ""), imgs, 0);
+    var start = parseInt(inf.getAttribute("data-infopage") || "1", 10) - 1;
+    openImages("إنفوجرافيك الفصل " + cid, n + " صفحات — " + (CH[cid] ? CH[cid].title : ""), imgs, start);
     return;
   }
   var t = e.target.closest ? e.target.closest("[data-mapopen]") : null;

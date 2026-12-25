@@ -431,3 +431,9 @@ pre.code code{font-family:inherit;white-space:pre}
 /* tall infographics in the viewer: keep the side arrows out of the way */
 .vstage.tall .arrow{width:40px;height:40px;font-size:18px;opacity:.42;background:rgba(22,30,37,.55)}
 .vstage.tall .arrow:hover{opacity:1;background:var(--acc)}
+
+/* ---------- infographic page chips ---------- */
+.infopages{display:flex;gap:6px;flex-wrap:wrap;margin-top:9px}
+.infopages button{min-width:34px;height:34px;border-radius:10px;border:1px solid var(--line);background:#fff;
+  font-size:14px;font-weight:700;color:var(--ink);padding:0 9px;font-family:inherit;cursor:pointer}
+.infopages button:hover,.infopages button:focus-visible{border-color:var(--acc);color:var(--acc)}

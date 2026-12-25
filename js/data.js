@@ -15,7 +15,13 @@ function printedPage(pdfPage) { var p = pdfPage - 6; return p >= 0 ? "ص " + p :
 
 /* ===== PDF mode ===== */
 var BOOK_PDF = { file: "book", pages: 113 };
-var INFO_PAGES = { 1: 2, 2: 3, 3: 2, 4: 2 };
+var INFO_PAGES = { 1: 2, 2: 7, 3: 5, 4: 6 };
+var INFO_PDF = {
+  1: { file: "ch1-info", pages: 2 },
+  2: { file: "ch2-info", pages: 7 },
+  3: { file: "ch3-info", pages: 5 },
+  4: { file: "ch4-info", pages: 6 }
+};
 var EXAM_MAP = {
   title: "خريطة الامتحان",
   sub: "إيه اللي داخل وإيه اللي مش داخل — الفصول الأربعة",
