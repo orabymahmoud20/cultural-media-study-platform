@@ -413,8 +413,6 @@ function route(keepScroll) {
     return;
   }
   if (parts[0] === "path") { viewPath(); setNav("path"); window.scrollTo(0, 0); return; }
-  if (parts[0] === "all") { viewFullSummary(); setNav("all"); window.scrollTo(0, 0); return; }
-  if (parts[0] === "exam-map") { viewExamMap(); setNav("map"); window.scrollTo(0, 0); return; }
   if (parts[0] === "files") { viewFiles(); setNav("files"); window.scrollTo(0, 0); return; }
   if (parts[0] === "book") { viewHome(); setNav("home"); openBook(0); return; }
   if (parts[0] === "ch") {
@@ -425,6 +423,9 @@ function route(keepScroll) {
     if (parts[2] === "book") { openBook(id); return; }
     window.scrollTo(0, 0);
     return;
+  }
+  if (parts.length && history.replaceState) {
+    history.replaceState(null, "", location.pathname + location.search + "#/");
   }
   viewHome(); setNav("home"); window.scrollTo(0, 0);
 }
