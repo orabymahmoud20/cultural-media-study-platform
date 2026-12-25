@@ -139,13 +139,14 @@ function applyFit() {
   var pad = 8;
   var sw = st.clientWidth - pad * 2, sh = st.clientHeight - pad * 2;
   var ar = img.naturalWidth / img.naturalHeight;
+  var fitW = V.fitWidth && window.innerWidth <= 700;
   var w, h;
-  if (V.fitWidth) { w = sw; h = w / ar; }
+  if (fitW) { w = sw; h = w / ar; }
   else { w = Math.min(sw, sh * ar); h = w / ar; }
   w = Math.floor(w * V.zoom); h = Math.floor(h * V.zoom);
   wrap.style.width = w + "px"; wrap.style.height = h + "px";
   img.style.width = "100%"; img.style.height = "100%";
-  var zoomed = V.zoom > 1.001 || (V.fitWidth && h > st.clientHeight);
+  var zoomed = V.zoom > 1.001 || (fitW && h > st.clientHeight);
   st.style.overflowY = zoomed ? "auto" : "hidden";
   st.style.overflowX = "hidden";
   st.style.alignItems = zoomed ? "flex-start" : "center";
